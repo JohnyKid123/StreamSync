@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: streamsync
+      POSTGRES_PASSWORD: streamsync
+      POSTGRES_DB: streamsync
+    ports:
+      - "5432:5432"
+    volumes:
+      - streamsync_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U streamsync -d streamsync"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      STREAMSYNC_DATABASE_URL: postgresql+asyncpg://streamsync:streamsync@db:5432/streamsync
+      STREAMSYNC_DATA_DIR: /app/data
+    ports:
+      - "8000:8000"
+    volumes:
+      - streamsync_data:/app/data
+
+volumes:
+  streamsync_pg:
+  streamsync_data:
